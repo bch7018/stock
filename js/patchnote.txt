@@ -1,0 +1,203 @@
+5. index.html 패치
+5-1. [index.html] > <script type="module"> 최상단 import — 삽입
+js
+import { initUpgrades, martMult, getUpgradeLevels, setUpgradeLevels } from './js/upgrades.js';
+import * as Housing from './js/housing.js';
+import * as RealEstate from './js/realestate.js';
+import * as Lottery from './js/lottery.js';
+const { COMPANY_BLUEPRINTS, GENERIC_BLIND_NEWS, PRODUCTS } = DATA;
+5-2. [index.html] > 6. 계좌 및 거래소 UI 렌더링 > addMoney — 교체 + 헬퍼 추가
+
+기존 addMoney를 아래로 교체합니다. 알바 수익만 addMoney를 쓰므로, 연체 압류도 여기서 처리됩니다.
+
+js
+  // =========================================================================
+  // 6. 계좌 및 거래소 UI 렌더링
+  // =========================================================================
+  function floatMoney(text, color, isJackpot = false) {
+    const el = document.createElement('div');
+    el.className = 'floating-money' + (isJackpot ? ' jackpot' : '');
+    if (color) el.style.color = color;
+    el.textContent = text;
+    document.getElementById('walletBox').appendChild(el);
+    setTimeout(() => el.remove(), 1000);
+  }
+
+  // 알바(매대·계산대) 수익 — 연체 중이면 일부 압류
+  function addMoney(amount, label = "", isJackpot = false) {
+    const seized = Housing.garnish(amount);
+    const net = amount - seized;
+    balance += net;
+    updateTopBarAssets();
+    floatMoney(`+${net.toLocaleString()}원 ${label}` + (seized > 0 ? ` (🔒압류 -${seized.toLocaleString()})` : ''), null, isJackpot);
+  }
+  // 압류 없는 일반 입금 (복권·부동산·보증금 환급 등)
+  function gainMoney(amount, label = "", isJackpot = false) {
+    amount = Math.round(amount);
+    if (amount <= 0) return;
+    balance += amount;
+    updateTopBarAssets();
+    floatMoney(`+${amount.toLocaleString()}원 ${label}`, null, isJackpot);
+  }
+  // 있는 만큼만 강제 차감, 실제 차감액 반환 (생활비·유지비)
+  function chargeMoney(amount, label = "") {
+    const paid = Math.min(balance, Math.max(0, Math.round(amount)));
+    if (paid > 0) {
+      balance -= paid;
+      updateTopBarAssets();
+      floatMoney(`-${paid.toLocaleString()}원 ${label}`, 'var(--accent-red)');
+    }
+    return paid;
+  }
+
+  function getCurrentPrice(compId) {
+5-3. [index.html] > updateTopBarAssets — 한 줄 교체
+js
+    const total = balance + stockVal + productsValue() + pendingBuyReserved()
+      + RealEstate.totalValue() + Housing.depositValue();     // 보유 부동산 시세(체납 제외) + 전월세 보증금
+    document.getElementById('balanceDisplay').textContent = `${balance.toLocaleString()} 원`;
+5-4. [index.html] > 체결 대기열 섹션 > fillOrder 위에 헬퍼 삽입, 매도 분기 교체
+
+function fillOrder(o) { 바로 앞에 삽입합니다.
+
+js
+  // ---- 주거지 등급별 주식 수익 수수료 (실현 순수익 > 0 에만, 상장사 12종목 한정) ----
+  const FEE_ON_ETF = false;                     // true 로 바꾸면 ETF 거래에도 수수료 적용
+  function settleStockFee(assetId, profit) {
+    profit = Math.round(profit);
+    if (profit <= 0 || (assetId >= 100 && !FEE_ON_ETF)) return 0;
+    const { fee, rate, tier } = Housing.calcProfitFee(profit);
+    if (fee > 0) notify(`💸 [${tier}] 수익 ${profit.toLocaleString()}원 중 수수료 ${Math.round(rate * 100)}% = -${fee.toLocaleString()}원`);
+    return fee;
+  }
+
+  function fillOrder(o) {
+
+fillOrder 안의 else 분기(매도)를 교체합니다.
+
+js
+    } else {
+      const q = Math.min(o.qty, pos.qty);
+      const fee = settleStockFee(o.assetId, (o.price - pos.avgPrice) * q);   // 평단 대비 순수익에만 수수료
+      pos.qty -= q;
+      if (pos.qty === 0) pos.avgPrice = 0;
+      balance += q * o.price - fee;
+      notify(`✅ ${name} 매도 ${q}주 체결 · ${gapTxt}`);
+    }
+    playSound('trade');
+5-5. [index.html] > closeMarginPos — 전체 교체
+js
+  function closeMarginPos(id, forced = false) {
+    if (!forced && phase !== 'market') { notify('🌙 휴장 중에는 청산할 수 없어요.'); return; }
+    const i = marginPositions.findIndex(p => p.id === id);
+    if (i < 0) return;
+    const p = marginPositions[i];
+    const eq = Math.round(posEquity(p, getCurrentPrice(p.assetId)));
+    marginPositions.splice(i, 1);
+    const fee = settleStockFee(p.assetId, eq - p.margin);       // 레버리지/숏 순수익에만 수수료 (손실은 면제)
+    balance += eq - fee;
+    const pl = eq - p.margin - fee;
+    notify(`${forced ? '💥 강제청산' : '✅ 청산'} · ${assetName(p.assetId)} ${p.side === 'LONG' ? '롱' : '숏'} ${p.lev}x · 손익 ${pl >= 0 ? '+' : ''}${pl.toLocaleString()}원`);
+    playSound(forced ? 'paper' : 'trade');
+
+(이후 updateTopBarAssets(); 이하는 기존 그대로입니다.)
+
+5-6. [index.html] > settleTurnProducts — 삽입
+js
+    marginPositions.forEach(p => { p.fees += p.borrow * BORROW_FEE; });
+
+    RealEstate.settleTurn();      // 부동산 시세 갱신 → 임대수익 입금 → 유지비 차감
+    Housing.settleTurn();         // 3턴마다 생활비 정산 · 연체 처리
+
+    msgs.forEach(notify);
+    renderFundCards(); renderDepositList(); renderSavingList();
+5-7. [index.html] > closeMarket — 삽입 (매니저 미체결 취소)
+js
+  function closeMarket() {
+    cancelAllPendingOrders('장 마감');
+    Manager.cancelAllPending('장 마감');      // 매니저 대기열 취소 + 예약금 환원 (Lock 해제)
+    companies.forEach(comp => {
+5-8. [index.html] > newsFromTheme — 삽입 (금리 인하 등 테마 뉴스 → 부동산 거시 충격)
+js
+    theme.companyIds.forEach(cid => applyIntradayTargetShock(cid, 0.05 + Math.random() * 0.06, false));
+    RealEstate.onThemeNews(theme.id);
+    return mkNews(ph, null, art, { strength: 0.85, isTheme: true, targets: theme.companyIds, dir: 1 });
+5-9. [index.html] > renderMgrBox — 로그 아이콘 교체 (선택)
+js
+    const logEl = q('mgrLog'), html = info.log.map(l => `<div>D${l.day} ${l.kind === 'mid' ? '📣' : l.kind === 'liq' ? '💥' : l.kind === 'fill' ? '✅' : l.kind === 'cancel' ? '🚫' : '🔔'} ${l.text}</div>`).join('');
+5-10. [index.html] > switchTab — 삽입
+js
+    document.getElementById('viewCashier')?.classList.toggle('active', tab === 'cashier');
+    document.getElementById('btnTabCashier')?.classList.toggle('active', tab === 'cashier');
+    document.getElementById('viewRealEstate')?.classList.toggle('active', tab === 'realestate');
+    document.getElementById('btnTabRealEstate')?.classList.toggle('active', tab === 'realestate');
+    document.getElementById('upgradeDockBtn')?.classList.toggle('show', tab === 'mart' || tab === 'cashier');
+    Lottery.onTab(tab);
+
+    if (tab === 'stock') updateStockDetailView();
+    if (tab === 'fin') renderFinanceAll();
+    if (tab === 'realestate') RealEstate.render();
+5-11. [index.html] > 초기화 실행 > SAVE_KEY ~ saveGame / loadGame
+
+SAVE_KEY 선언 위에 변수를 추가합니다.
+
+js
+  // 초기화 실행
+  let loadedData = null;                 // loadGame 이 읽은 세이브 원본 (모듈 init 이후 복원용)
+  const SAVE_KEY = 'stock_mart_save_v1';
+
+saveGame의 data 객체 끝을 교체합니다.
+
+js
+        managers: Manager.getSaveData(),
+        upgrades: getUpgradeLevels(),
+        cashier: cashierApi ? cashierApi.getSaveData() : null,
+        housing: Housing.getSaveData(),
+        realestate: RealEstate.getSaveData(),
+        lottery: Lottery.getSaveData()
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+
+loadGame 끝부분을 교체합니다.
+
+js
+      if (d.managers) Manager.loadSaveData(d.managers);
+      else FUNDS.forEach(f => Manager.alignFund(f.id, f.nav));
+      setUpgradeLevels(d.upgrades);
+      loadedData = d;                              // housing / realestate / lottery 는 모듈 init 후 복원
+      return d.cashier || {};                      // 구세이브(cashier 없음)도 '세이브 있음'으로 인식
+    } catch (e) {
+5-12. [index.html] > 맨 아래 초기화/등록부 — 교체·삽입
+
+Object.assign(window, {...}) 블록은 수정할 필요 없습니다. 모듈이 이벤트 위임으로 동작하기 때문입니다. 아래 init 부분만 바꿔 주세요.
+
+js
+  initUpgrades({ spendMoney, playSound });
+  cashierApi = initCashier({ PRODUCTS, playSound, addMoney, loseMoney });
+  if (savedCashier) cashierApi.loadSaveData(savedCashier);
+
+  // ---- 주거 / 부동산 / 복권 (initCashier 이후 호출 → 🏠 부동산 탭이 🧾 계산대 알바 탭 옆에 붙음) ----
+  Housing.initHousing({
+    getBalance: () => balance, spendMoney, gainMoney, chargeMoney, notify, playSound,
+    getOwnedHomes: () => RealEstate.getOwnedResidential(),
+    onChange: () => { updateTopBarAssets(); RealEstate.render(); }
+  });
+  RealEstate.initRealEstate({
+    spendMoney, gainMoney, chargeMoney, notify, playSound,
+    getDay: () => currentDay,
+    isResidence: Housing.isResidence,
+    onResidenceSold: Housing.forceMoveOut,
+    moveIn: (id) => Housing.moveTo('OWNED', id),
+    mountHousing: Housing.mount,
+    onChange: updateTopBarAssets
+  });
+  Lottery.initLottery({ spendMoney, gainMoney, notify, playSound, saveGame });
+
+  Housing.loadSaveData(loadedData?.housing);              // 구세이브: undefined → 기본값(옥탑방) 마이그레이션
+  RealEstate.loadSaveData(loadedData?.realestate);
+  Lottery.loadSaveData(loadedData?.lottery);
+  updateTopBarAssets();
+
+  setInterval(Manager.processQueue, 100);                 // 매니저 체결 대기열 (플레이어 pendingOrders 100ms 루프와 동일)
+  setInterval(saveGame, 5000);
+  window.addEventListener('beforeunload', saveGame);
