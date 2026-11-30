@@ -36,35 +36,6 @@
     z-index: 20;
   }
 
-  .nav-tabs {
-    display: flex;
-    gap: 8px;
-    background: #0f1219;
-    padding: 4px;
-    border-radius: 10px;
-    border: 1px solid var(--border-color);
-  }
-
-  .tab-btn {
-    padding: 8px 16px;
-    border: none;
-    border-radius: 7px;
-    background: transparent;
-    color: var(--text-muted);
-    font-size: 13px;
-    font-weight: 800;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-
-  .tab-btn.active {
-    background: var(--card-bg);
-    color: var(--text-main);
-    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
-  }
-  .tab-btn.active.stock-tab { border-bottom: 2px solid var(--accent-red); }
-  .tab-btn.active.mart-tab { border-bottom: 2px solid var(--accent-green); }
-
   /* 무한 턴 & 1분 카운트다운 박스 */
   .turn-box {
     display: flex;
@@ -406,51 +377,6 @@
     display: flex;
     justify-content: space-between;
   }
-
-  /* ================= 좌측 하단 기밀 서류 폴더 버튼 & 슬라이드업 서류철 ================= */
-  .folder-dock-btn {
-    position: fixed;
-    left: 20px;
-    bottom: 16px;
-    background: linear-gradient(135deg, #d97706, #b45309);
-    color: #fffbeb;
-    border: 2px solid #fbbf24;
-    border-radius: 12px 12px 6px 6px;
-    padding: 9px 16px;
-    font-size: 13px;
-    font-weight: 900;
-    cursor: pointer;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.65);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    z-index: 90;
-    transition: transform 0.15s, box-shadow 0.15s;
-  }
-  .folder-dock-btn::before {
-    content: "";
-    position: absolute;
-    top: -7px;
-    left: 10px;
-    width: 44px;
-    height: 7px;
-    background: #d97706;
-    border-top: 2px solid #fbbf24;
-    border-left: 2px solid #fbbf24;
-    border-right: 2px solid #fbbf24;
-    border-radius: 5px 5px 0 0;
-  }
-  .folder-dock-btn:hover { transform: translateY(-4px); box-shadow: 0 14px 30px rgba(245, 158, 11, 0.35); }
-
-  .unread-dot {
-    background: #ef4444;
-    color: white;
-    font-size: 10px;
-    padding: 1px 6px;
-    border-radius: 10px;
-    display: none;
-  }
-  .unread-dot.show { display: inline-block; }
 
   .dossier-overlay {
     position: fixed;
@@ -857,7 +783,6 @@
   .combo-hint { font-size: 10px; font-weight: 700; color: var(--text-muted); }
 
   /* ================= 금융상품 / 레버리지·숏 ================= */
-  .tab-btn.active.fin-tab { border-bottom: 2px solid #a78bfa; }
   .list-divider { font-size: 10px; font-weight: 900; color: var(--text-muted); padding: 10px 6px 4px; letter-spacing: 0.5px; }
 
   .mode-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: #12151e; padding: 3px; border-radius: 7px; border: 1px solid #222736; }

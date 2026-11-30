@@ -60,96 +60,14 @@ export function initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, 
     const oldDrag = document.getElementById('mart-drag-style');
     if (oldDrag) oldDrag.remove();
 
-    const st = document.createElement('style');
-    st.id = 'mart-drag-style';
-    st.textContent = `
-        #viewMart .tray-card {
-            touch-action: none;
-            cursor: grab;
-        }
-        #viewMart .tray-card.is-dragging {
-            opacity: 0.3;
-        }
-        #viewMart .slot {
-            touch-action: none;
-        }
-        #viewMart .slot::after {
-            display: none !important;
-        }
-        #viewMart .slot .product-pack {
-            animation: none !important;
-        }
-        #viewMart .slot.just-placed .product-pack {
-            animation: dropOntoShelf 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
-        }
-        #viewMart .slot.filled {
-            cursor: grab !important;
-        }
-        #viewMart .slot.filled:hover {
-            border-color: #fbbf24 !important;
-            background: rgba(251, 191, 36, 0.12) !important;
-        }
-        #viewMart .slot.snap-hover {
-            border-color: #f59e0b !important;
-            background: rgba(245, 158, 11, 0.2) !important;
-        }
-        #viewMart .slot.drag-origin .product-pack {
-            opacity: 0.25;
-        }
-        .mart-drag-ghost {
-            position: fixed;
-            z-index: 9999;
-            width: 78px;
-            height: 60px;
-            border-radius: 10px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            pointer-events: none;
-            box-shadow: inset 0 2px 4px rgba(255,255,255,0.38), 0 14px 28px rgba(0,0,0,0.75);
-            transform: translate(-50%, -50%) scale(1.06);
-        }
-        .mart-drag-ghost .icon {
-            font-size: 25px;
-            line-height: 1.1;
-        }
-        .mart-drag-ghost .label {
-            font-size: 9.5px;
-            font-weight: 800;
-            color: #fff;
-            background: rgba(0,0,0,0.5);
-            padding: 1px 5px;
-            border-radius: 4px;
-            margin-top: 2px;
-        }
-        .mart-reroll-btn {
-            background: linear-gradient(135deg, #d97706, #92400e);
-            color: #fffbeb;
-            border: 1.5px solid #fbbf24;
-            border-radius: 10px;
-            padding: 10px 13px;
-            font-size: 12px;
-            font-weight: 900;
-            cursor: pointer;
-            white-space: nowrap;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.45);
-            transition: transform 0.1s, filter 0.1s;
-        }
-        .mart-reroll-btn:hover { filter: brightness(1.15); transform: translateY(-2px); }
-        .mart-reroll-btn:active { transform: scale(0.96); }
-    `;
-    document.head.appendChild(st);
 
     function ensureLayout() {
         const viewMart = document.getElementById('viewMart');
-        if (!viewMart) return;
-
-        if (viewMart.querySelector('.mart-overhaul-wrap') || !viewMart.querySelector('#trayItems')) {
-            viewMart.innerHTML = `
+        if (!viewMart || viewMart.querySelector('#trayItems')) return;
+        viewMart.innerHTML = `
                 <div class="mart-layout">
                     <div class="guide-text">
-                        상품을 <span>드래그</span>해 진열하세요! 가로·세로 <span>한 줄(4칸)</span> 완성 시 즉시 정리되며, <span class="highlight">같은 상품 3개 이상</span>이면 잭팟 보너스!
+                        상품을 끌거나 <span>상품과 빈 칸을 차례로</span> 눌러 진열하세요. 한 줄을 채우면 정리되고, <span class="highlight">같은 상품 3개 이상</span>이면 보너스를 받아요.
                     </div>
                     <div class="combo-box" id="martCombo">
                         <span id="martComboCount">COMBO 0</span>
@@ -157,37 +75,21 @@ export function initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, 
                         <div class="combo-bar"><div class="combo-fill" id="martComboFill"></div></div>
                         <span class="combo-hint">퍼펙트 1줄+ 콤보 유지 · 20초 내 다음 줄!</span>
                     </div>
-                    <div class="gondola-cabinet">
-                        <div class="gondola-header">
-                            <span>● 24H FRESH MART · 골든 진열대</span>
-                            <button type="button" class="reset-shelf-btn" onclick="resetShelfWithFee()">🗑️ 매대 비우기 (2,000원)</button>
-                        </div>
-                        <div class="shelf-tiers" id="shelfTiers"></div>
-                    </div>
                     <div class="tray-container">
                         <div class="tray-items" id="trayItems"></div>
                         <button type="button" class="mart-reroll-btn" id="martRerollHandBtn">🔄 트레이 교체 (${REROLL_COST.toLocaleString()}원)</button>
                     </div>
+                    <div class="gondola-cabinet">
+                        <div class="gondola-header">
+                            <span>골든 진열대</span>
+                            <button type="button" class="reset-shelf-btn" onclick="resetShelfWithFee()">🗑️ 매대 비우기 (2,000원)</button>
+                        </div>
+                        <div class="shelf-tiers" id="shelfTiers"></div>
+                    </div>
                     <div class="status-badge" id="statusBadge"></div>
                 </div>
             `;
-        } else {
-            const resetBtn = viewMart.querySelector('.reset-shelf-btn');
-            if (resetBtn) resetBtn.textContent = `🗑️ 매대 비우기 (${RESET_SHELF_COST.toLocaleString()}원)`;
-
-            const trayContainer = viewMart.querySelector('.tray-container');
-            if (trayContainer && !trayContainer.querySelector('#martRerollHandBtn')) {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.id = 'martRerollHandBtn';
-                btn.className = 'mart-reroll-btn';
-                btn.textContent = `🔄 트레이 교체 (${REROLL_COST.toLocaleString()}원)`;
-                trayContainer.appendChild(btn);
-            }
-        }
-
-        const rerollBtn = document.getElementById('martRerollHandBtn');
-        if (rerollBtn) rerollBtn.onclick = rerollTrayWithFee;
+        viewMart.querySelector('#martRerollHandBtn').addEventListener('click', rerollTrayWithFee);
     }
 
     function renderTray() {
@@ -199,8 +101,11 @@ export function initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, 
             const item = tray[idx];
             if (!item) continue;
 
-            const card = document.createElement('div');
+            const card = document.createElement('button');
+            card.type = 'button';
             card.className = 'tray-card';
+            card.dataset.trayIndex = idx;
+            card.setAttribute('aria-pressed', String(picked === idx));
             card.innerHTML = `
                 <div class="product-pack" style="background: ${item.bg}; width: 68px; height: 54px;">
                     <div class="product-icon" style="font-size: 23px;">${getIcon(item)}</div>
@@ -209,14 +114,26 @@ export function initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, 
             `;
 
             card.addEventListener('pointerdown', (e) => {
-                if (isMartAnimating || drag) return;
+                if (e.button !== 0 || isMartAnimating || drag) return;
                 e.preventDefault();
                 startDragFromTray(idx, card, e.clientX, e.clientY);
             });
+            card.addEventListener('click', e => { if (e.detail === 0) pickTray(idx); });
 
             container.appendChild(card);
         }
     }
+
+    let picked = null;
+    function pickTray(idx) {
+        if (isMartAnimating || !tray[idx]) return;
+        picked = idx;
+        document.querySelectorAll('[data-tray-index]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.trayIndex) === picked)));
+        setStatus(`${tray[idx].name} 선택 · 진열할 빈 칸을 누르세요.`);
+    }
+    window.addEventListener('keydown', e => {
+        if (document.getElementById('viewMart').classList.contains('active') && /^[1-3]$/.test(e.key)) pickTray(Number(e.key) - 1);
+    });
 
     function createGhost(item, x, y) {
         const ghost = document.createElement('div');
@@ -240,6 +157,7 @@ export function initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, 
         const ghost = createGhost(item, clientX, clientY);
         drag = {
             source: 'tray',
+            clientX, clientY,
             trayIdx,
             cardEl,
             ghostEl: ghost
@@ -310,17 +228,18 @@ export function initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, 
         }
 
         drag.ghostEl.style.left = `${drawX}px`;
-        drag.ghostEl.style.top = `${drawY}px`;
+        const safeEdge = document.getElementById('spaceScroll').getBoundingClientRect().bottom;
+        drag.ghostEl.style.top = `${Math.min(drawY, safeEdge - 36)}px`;
         updateSlotHighlights();
     });
 
-    function finishPointerAction() {
+    function finishPointerAction(e) {
         if (!drag) return;
         const cur = drag;
         drag = null;
 
         cur.ghostEl?.remove();
-        const targetIdx = hoveredShelfIdx;
+        const targetIdx = e.type === 'pointercancel' ? null : hoveredShelfIdx;
         hoveredShelfIdx = null;
         updateSlotHighlights();
 
@@ -329,6 +248,8 @@ export function initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, 
 
             if (targetIdx !== null && shelfGrid[targetIdx] === null && tray[cur.trayIdx]) {
                 placeFromTrayToSlot(cur.trayIdx, targetIdx);
+            } else if (e.type === 'pointerup' && Math.hypot(e.clientX - cur.clientX, e.clientY - cur.clientY) <= 5) {
+                pickTray(cur.trayIdx);
             }
             return;
         }
@@ -359,6 +280,7 @@ export function initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, 
 
         shelfGrid[slotIdx] = item;
         tray[trayIdx] = randomProduct();
+        picked = null;
 
         playSound?.('place');
         addMoney(martPay(25));
@@ -374,6 +296,7 @@ export function initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, 
 
         const item = shelfGrid[idx];
         slotEl.className = 'slot' + (item ? ' filled' : '') + (justPlaced && item ? ' just-placed' : '');
+        slotEl.setAttribute('aria-label', `${idx + 1}번 칸: ${item?.name ?? '비어 있음'}`);
 
         if (item) {
             slotEl.innerHTML = `
@@ -407,15 +330,17 @@ export function initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, 
 
             for (let c = 0; c < 4; c++) {
                 const idx = r * 4 + c;
-                const slotEl = document.createElement('div');
+                const slotEl = document.createElement('button');
+                slotEl.type = 'button';
                 slotEl.className = 'slot';
                 slotEl.dataset.idx = String(idx);
 
                 slotEl.addEventListener('pointerdown', (e) => {
-                    if (isMartAnimating || drag || shelfGrid[idx] === null) return;
+                    if (e.button !== 0 || isMartAnimating || drag || shelfGrid[idx] === null) return;
                     e.preventDefault();
                     startDragFromShelf(idx, e.clientX, e.clientY);
                 });
+                slotEl.addEventListener('click', () => { if (picked !== null) placeFromTrayToSlot(picked, idx); });
 
                 slotsRow.appendChild(slotEl);
 
@@ -467,33 +392,18 @@ export function initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, 
 
         isMartAnimating = true;
         const clearingSet = new Set();
-        let hasBonus = false, totalBonus = 0;
-        const msgs = [];
-        const hasPerfect = completed.some(c => c.maxCount === 4);
+        const best = completed.reduce((a, b) => b.maxCount > a.maxCount ? b : a);
+        const { maxCount, domName } = best;
+        const hasPerfect = maxCount === 4;
+        const hasBonus = maxCount >= 3;
+        const totalBonus = hasPerfect ? 500 : hasBonus ? 250 : 100;
+        const msgs = [hasPerfect ? `👑 [${domName}] 4연속 퍼펙트 진열!` : hasBonus ? `🔥 [${domName}] 3개 세트 보너스!` : '✨ 1줄 진열 완료!'];
         const prevCombo = martCombo;
-        if (hasPerfect) martCombo += completed.length;
+        if (hasPerfect) martCombo++;
         martLastLineAt = performance.now();
 
-        completed.forEach(({ indices, maxCount, domName }) => {
-            indices.forEach(i => clearingSet.add(i));
-            if (maxCount === 4) {
-                hasBonus = true;
-                totalBonus += 500;
-                msgs.push(`👑 [${domName}] 4연속 퍼펙트 진열!`);
-            } else if (maxCount === 3) {
-                hasBonus = true;
-                totalBonus += 250;
-                msgs.push(`🔥 [${domName}] 3개 세트 보너스!`);
-            } else {
-                totalBonus += 100;
-                msgs.push('✨ 1줄 진열 완료!');
-            }
-        });
-
-        if (completed.length >= 2) {
-            totalBonus += 3000 * (completed.length - 1);
-            msgs.push(`⚡ ${completed.length}줄 동시 콤보!`);
-        }
+        completed.forEach(({ indices }) => indices.forEach(i => clearingSet.add(i)));
+        if (completed.length >= 2) msgs.push(`${completed.length}줄 정리 · 보상 1회`);
 
         playSound?.(hasBonus ? 'triple' : 'line');
         addMoney(martPay(totalBonus), msgs[0], hasBonus);

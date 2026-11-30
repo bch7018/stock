@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="wall" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#5a7d7b"/><stop offset="1" stop-color="#8a9a8a"/></linearGradient>
+    <linearGradient id="tile" x2="0" y2="1"><stop stop-color="#6b827b"/><stop offset="1" stop-color="#acb8a4"/></linearGradient>
+    <pattern id="goods" width="100" height="70" patternUnits="userSpaceOnUse"><rect width="100" height="70" fill="#263e49"/><path d="M5 58V24h9v-9h9v9h7v34z" fill="#d08b56"/><path d="M38 58V26h23v32z" fill="#a76468"/><path d="M68 58V16h25v42z" fill="#9bad6e"/><path d="M7 38h22m12 2h17m12-8h20" stroke="#e0dfbc" stroke-width="6"/><path d="M0 61h100" stroke="#c2c8bd" stroke-width="5"/></pattern>
+    <pattern id="glass" width="140" height="280" patternUnits="userSpaceOnUse"><rect width="140" height="280" fill="url(#goods)"/><path d="M120 10L15 180v34L128 45z" fill="#bddfe6" opacity=".21"/><path d="M0 0h140v280H0z" fill="none" stroke="#466373" stroke-width="10"/><path d="M125 130v55" stroke="#e0e7dc" stroke-width="6"/></pattern>
+  </defs>
+  <rect width="1600" height="900" fill="url(#wall)"/>
+  <path d="M0 0h1600v198l-460 42H445L0 192z" fill="#9fb9b2"/>
+  <g fill="#d9f9e9"><path d="M178 38h594l-65 35H125z"/><path d="M960 38h486l47 35h-574z"/><path d="M390 112h302l-32 16H363z"/><path d="M940 112h255l27 16H913z"/></g>
+  <path d="M0 545l446-125h690l464 132v348H0z" fill="url(#tile)"/>
+  <path d="M0 721h1600M0 831h1600M190 900l430-480m64 480l108-480m520 480-335-480" fill="none" stroke="#44615b" stroke-width="3" opacity=".55"/>
+  <rect x="550" y="231" width="563" height="290" fill="url(#glass)" stroke="#24404b" stroke-width="13"/>
+  <path d="M555 218h555v-32H555z" fill="#369b89"/><path d="M580 198h178m211 0h120" stroke="#d9f4e6" stroke-width="5"/>
+  <path d="M0 234l471 67v323L0 797z" fill="#182c35"/><path d="M0 271l452 72v257L0 752z" fill="url(#goods)"/>
+  <path d="M1165 309l435-97v543l-435-142z" fill="#20303a"/><path d="M1184 344l416-91v463l-416-123z" fill="url(#goods)"/>
+  <path d="M263 530l258-36 90 32-259 54zM1018 511l207-31 196 82-230 59z" fill="#b1bbaf"/>
+  <path d="M352 580l259-54v194l-259 82zM1191 621l230-59v212l-230-70z" fill="url(#goods)" stroke="#374c4e" stroke-width="9"/>
+  <path d="M263 530l89 50v222l-89-68zM1018 511l173 110v83l-173-100z" fill="#4d6967"/>
+</svg>

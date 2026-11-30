@@ -1,0 +1,75 @@
+#spaceCity {
+  --panel-bg: #17232c;
+  --border-color: #344950;
+  --text-main: #e2f1ee;
+  --text-muted: #a8bfbf;
+  display: flex; flex-direction: column;
+  padding: 8px var(--page-gutter) 0;
+  background: #0e171e;
+  color: var(--text-main);
+}
+.city-heading, #viewRealEstate { width: min(100%, 1460px); margin-inline: auto; }
+.city-heading .info-chip, .property-tags .info-chip { background: #22403c; color: #b6e7d6; }
+.city-header-actions { flex-wrap: wrap; justify-content: flex-end; text-align: right; font-size: 13px; font-weight: 800; }
+#viewRealEstate.active { display: block; min-height: 0; overflow: clip; }
+.city-grid { height: 100%; display: grid; grid-template-columns: minmax(0, 2.65fr) minmax(260px, 1fr); gap: 8px; }
+.city-board { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-radius: 9px; overflow: hidden; color: #f4fbf9; background: #132e3e; }
+.map-head, .map-legend { padding: 12px 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.map-head { border-bottom: 1px solid #5b829b55; }
+.map-head h2 { font-size: 16px; }
+.map-head p { margin-top: 4px; }
+.map-head p, .map-legend { color: #c0d7d9; font-size: 11px; }
+.map-tools, .map-legend span { display: flex; align-items: center; gap: 5px; }
+.map-tools button { min-height: 36px; min-width: 36px; padding: 3px 8px; border: 1px solid #62849a; border-radius: 6px; background: #20475b; color: #f5faff; font-size: 13px; font-weight: 800; }
+.map-tools button:hover { background: #2a5971; }
+.map-stage { position: relative; flex: 1; min-height: 0; background: radial-gradient(ellipse at 50% 30%, #285366, #122e3d 74%); }
+.map-stage canvas { touch-action: none; cursor: grab; }
+.map-tooltip { position: absolute; z-index: 2; pointer-events: none; max-width: 95%; background: #162b33; color: #d7f1e9; padding: 6px 9px; border: 1px solid #587777; border-radius: 6px; font-size: 12px; font-weight: 800; }
+.map-legend { border-top: 1px solid #5b829b55; justify-content: flex-start; flex-wrap: wrap; gap: 10px 18px; }
+.map-legend i { width: 9px; height: 9px; border-radius: 2px; }
+.map-legend .home { background: #e9dcc2; }
+.map-legend .biz { background: #94c5ce; }
+.map-legend .land { background: #c69553; }
+.map-legend .owned { border: 2px solid #93f5ba; }
+.city-inspector { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.city-card { border: 1px solid var(--border-color); background: var(--panel-bg); border-radius: 10px; padding: 14px; color: var(--text-main); }
+.city-card h2, .city-card label { font-size: 15px; font-weight: 850; }
+.city-card select { width: 100%; margin-top: 6px; padding: 5px 8px; min-height: 34px; border: 1px solid #587777; color: inherit; background: #101a23; border-radius: 6px; }
+.city-card p, .property-detail small { color: var(--text-muted); font-size: 12px; line-height: 1.65; }
+.city-empty, .property-detail { border-top: 1px solid var(--border-color); margin-top: 11px; padding-top: 11px; }
+.city-empty h2 { margin-bottom: 5px; }
+.property-tags { display: flex; gap: 6px; margin-bottom: 8px; }
+.property-tags .owned { color: #b7e8cf; background: #215244; }
+.property-detail h2 { font-size: 19px; }
+.property-detail p { margin: 6px 0; }
+.property-price { font-size: 24px; font-weight: 900; letter-spacing: -.02em; }
+.property-change { font-size: 11px; font-weight: 800; margin: 3px 0; }
+.property-change.up { color: #ff929b; }
+.property-change.down { color: #9dc2ff; }
+.city-trend { width: 100%; height: 42px; color: #69d5bd; background: #101c24; margin: 5px 0; }
+.city-card dl { margin: 7px 0; }
+.city-card dl div, .city-owned-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--border-color); padding-block: 6px; font-size: 12px; }
+.city-card dd { font-weight: 800; text-align: right; }
+.property-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.city-owned-row { background: none; border: 0; border-bottom: 1px solid var(--border-color); color: inherit; width: 100%; text-align: left; }
+.city-owned-row:hover { color: #8ce1c4; }
+#cityOwned p { margin-top: 6px; }
+.city-housing .hs-card { border: 0; padding: 0; background: transparent; }
+.city-housing :is(.hs-tier, .hs-row, .hs-home, .hs-meta) { background: #101a23; border-color: var(--border-color); color: var(--text-main); }
+.city-housing { --accent-yellow: #187660; }
+.city-housing .hs-btn:not(:disabled) { color: #fff; }
+.city-dialog { position: fixed; inset: 0 0 var(--safe-bottom); margin: auto; padding: 16px; max-width: min(460px, calc(100% - 24px)); max-height: calc(100dvh - var(--safe-bottom) - 20px); overflow: auto; border-radius: 12px; border: 1px solid #435b61; background: #17232c; color: #e2f1ee; }
+.city-dialog::backdrop { inset: 0 0 var(--safe-bottom); background: #102a36c7; }
+.city-dialog form { float: right; margin-left: 8px; }
+.city-dialog h2 { font-size: 20px; }
+.city-dialog p { font-size: 13px; line-height: 1.7; }
+.city-dialog p:first-of-type { color: #8ce1c4; font-weight: 800; }
+.city-dialog li { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid #344950; padding-block: 7px; font-size: 13px; }
+.city-dialog ul { margin-top: 9px; clear: both; }
+@media (max-width: 760px) {
+  .city-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  .map-head { padding-inline: 8px; }
+  .map-head p { max-width: 150px; }
+  .map-tools { gap: 3px; }
+  .map-tools button { padding-inline: 5px; }
+}

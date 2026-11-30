@@ -28,34 +28,16 @@ let ctx = {
 let mountEl = null, chipEl = null;
 const won = (n) => `${Math.round(n).toLocaleString()}원`;
 
-const CSS = `
-.hs-chip { font-size: 12px; font-weight: 800; background: #0f1219; border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 12px; cursor: pointer; white-space: nowrap; }
-.hs-chip:hover { border-color: var(--accent-yellow); }
-.hs-card { background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-.hs-card h3 { font-size: 14px; font-weight: 900; }
-.hs-status { font-size: 11px; color: var(--text-muted); line-height: 1.6; background: #12151e; border-radius: 6px; padding: 7px 10px; }
-.hs-status b { color: var(--accent-yellow); }
-.hs-status .bad { color: var(--accent-red); font-weight: 900; }
-.hs-row { display: flex; flex-direction: column; gap: 4px; background: #12151e; border: 1px solid #252b3b; border-radius: 8px; padding: 8px 10px; }
-.hs-row.cur { border-color: var(--accent-green); }
-.hs-row-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; }
-.hs-sub { font-size: 10px; color: var(--text-muted); }
-.hs-nums { display: flex; gap: 10px; font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.hs-nums b { color: var(--text-main); }
-.hs-btn { background: var(--accent-yellow); color: #0f1219; border: none; border-radius: 6px; padding: 5px 10px; font-size: 11px; font-weight: 900; cursor: pointer; white-space: nowrap; }
-.hs-btn:disabled { background: #232938; color: #5b667a; cursor: default; }
-.hs-homes { display: flex; flex-direction: column; gap: 4px; }
-`;
 
 // ------------------------------------------------------------------ 초기화
 export function initHousing(c) {
   ctx = { ...ctx, ...c };
-  const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
-  chipEl = document.createElement('div');
+  chipEl = document.createElement('button');
+  chipEl.type = 'button';
   chipEl.className = 'hs-chip';
   chipEl.title = '클릭: 주거·부동산 탭으로 이동';
   chipEl.addEventListener('click', () => window.switchTab && window.switchTab('realestate'));
-  document.querySelector('.top-bar').insertBefore(chipEl, document.getElementById('walletBox'));
+  document.querySelector('.market-overview').appendChild(chipEl);
   render();
 }
 

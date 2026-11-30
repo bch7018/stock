@@ -37,30 +37,6 @@ let ticket = null;            // { board, amount, tier, settled }
 let pending = null;           // 저장용: 미정산 복권
 let dock, ov, canvas, g, grid, msgEl, statEl, buyBtn, revealBtn, down = false, last = null, lastCheck = 0, audio = null;
 
-const CSS = `
-.lt-dock { position: fixed; right: 20px; bottom: 112px; z-index: 90; display: none; background: linear-gradient(135deg, #f59e0b, #b45309); color: #fffbeb; border: 2px solid #fde68a; border-radius: 12px; padding: 9px 16px; font-size: 13px; font-weight: 900; cursor: pointer; box-shadow: 0 10px 25px rgba(0,0,0,0.6); }
-.lt-dock.show { display: block; } .lt-dock:hover { transform: translateY(-3px); }
-.lt-overlay { position: fixed; inset: 0; background: rgba(9,12,18,0.8); z-index: 120; display: none; align-items: center; justify-content: center; }
-.lt-overlay.open { display: flex; }
-.lt-card { width: 380px; max-width: 94vw; background: #181c26; border: 2px solid #272d3d; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; align-items: center; box-shadow: 0 30px 80px rgba(0,0,0,0.8); }
-.lt-head { width: 100%; display: flex; justify-content: space-between; align-items: center; font-weight: 900; font-size: 16px; }
-.lt-head button { background: #232938; color: #e2e8f0; border: 1px solid #323a4e; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-weight: 800; }
-.lt-ticket { padding: 14px; border-radius: 14px; background: linear-gradient(135deg, #fde68a, #f59e0b); box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
-.lt-ticket-title { text-align: center; font-weight: 900; color: #7c2d12; font-size: 13px; margin-bottom: 8px; letter-spacing: 1px; }
-.lt-board { position: relative; width: ${BOARD}px; height: ${BOARD}px; border-radius: 10px; overflow: hidden; background: #fff7e6; touch-action: none; }
-.lt-grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 4px; padding: 4px; }
-.lt-cell { display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 900; color: #7c2d12; background: #fffbeb; border: 2px solid #fcd34d; border-radius: 8px; }
-.lt-cell.win { background: #fde047; border-color: #dc2626; color: #991b1b; animation: ltPulse 0.6s ease-in-out infinite alternate; }
-@keyframes ltPulse { to { transform: scale(1.08); } }
-.lt-board canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
-.lt-rule { font-size: 11px; color: #8492a6; text-align: center; }
-.lt-msg { min-height: 22px; font-size: 14px; font-weight: 900; color: #fde047; text-align: center; }
-.lt-btns { display: flex; gap: 8px; width: 100%; }
-.lt-btns button { flex: 1; border: none; border-radius: 8px; padding: 10px; font-weight: 900; font-size: 13px; cursor: pointer; }
-.lt-buy { background: #f59e0b; color: #1a1205; } .lt-reveal { background: #232938; color: #e2e8f0; }
-.lt-btns button:disabled { opacity: 0.4; cursor: default; }
-.lt-stats { font-size: 11px; color: #8492a6; text-align: center; line-height: 1.5; }
-`;
 
 function draw() {                                                       // 당첨 추첨
   let r = Math.floor(Math.random() * TOTAL);
@@ -76,15 +52,14 @@ function buildBoard(prize) {                                            // 3×3:
 
 export function initLottery(c) {
   ctx = { ...ctx, ...c };
-  const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-  dock = document.createElement('button'); dock.className = 'lt-dock'; dock.textContent = '🎟️ 긁는 복권'; document.body.appendChild(dock);
+  dock = document.createElement('button'); dock.className = 'menu-card'; dock.innerHTML = '<strong>긁는 복권</strong><span>즉석 복권을 긁고 당첨금을 확인</span>'; document.getElementById('extraMenu').appendChild(dock);
   ov = document.createElement('div'); ov.className = 'lt-overlay';
   ov.innerHTML = `
     <div class="lt-card">
       <div class="lt-head"><span>🎟️ 행운의 긁는 복권</span><button id="ltClose">닫기 ✕</button></div>
       <div class="lt-ticket">
         <div class="lt-ticket-title">★ LUCKY SCRATCH · 1등 1,000,000원 ★</div>
-        <div class="lt-board" id="ltBoard"><div class="lt-grid" id="ltGrid"></div><canvas id="ltCanvas"></canvas></div>
+        <div class="lt-board" style="--ticket-size:${BOARD}px" id="ltBoard"><div class="lt-grid" id="ltGrid"></div><canvas id="ltCanvas"></canvas></div>
       </div>
       <div class="lt-rule">은박을 긁어 같은 금액 3개를 찾으세요!</div>
       <div class="lt-msg" id="ltMsg">복권을 구매하세요</div>
@@ -113,7 +88,6 @@ export function initLottery(c) {
   refreshStats();
 }
 
-export function onTab(tab) { if (dock) dock.classList.toggle('show', ['mart', 'cashier', 'fin', 'realestate'].includes(tab)); }
 
 function close() { if (ticket && !ticket.settled) revealAll(); ov.classList.remove('open'); }
 
