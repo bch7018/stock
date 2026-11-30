@@ -415,7 +415,7 @@
     justify-content: space-between;
     align-items: center;
     padding-bottom: 10px;
-    color: #3e2712;
+    color: #ffe3ae;
   }
 
   .folder-stamp {
@@ -451,8 +451,8 @@
   }
 
   .paper-sidebar {
-    background: #ede8dc;
-    border-right: 1px solid #d6cfc0;
+    background: #1c2636;
+    border-right: 1px solid #394960;
     overflow-y: auto;
     padding: 10px;
   }
@@ -460,7 +460,7 @@
   .sidebar-divider {
     font-size: 10px;
     font-weight: 900;
-    color: #78716c;
+    color: #9fb0c8;
     margin: 10px 6px 6px 6px;
     letter-spacing: 0.5px;
   }
@@ -472,21 +472,21 @@
     font-weight: 700;
     cursor: pointer;
     margin-bottom: 4px;
-    color: #334155;
+    color: #e4ebf6;
     display: flex;
     justify-content: space-between;
     align-items: center;
   }
-  .paper-comp-item:hover { background: #e2dac9; }
-  .paper-comp-item.active { background: #1e293b; color: #f8fafc; }
+  .paper-comp-item:hover { background: #30415b; }
+  .paper-comp-item.active { background: #30415b; color: #f8fafc; }
   .paper-comp-item.news-special {
-    background: #fef3c7;
-    color: #92400e;
-    border: 1px solid #f59e0b;
+    background: #3a1f29;
+    color: #ffd6dc;
+    border: 1px solid #c12d43;
   }
   .paper-comp-item.news-special.active {
-    background: #b45309;
-    color: #fffbeb;
+    background: #6b2434;
+    color: #ffffff;
   }
 
   .paper-content { padding: 24px 28px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }

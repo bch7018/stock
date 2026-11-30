@@ -1,11 +1,9 @@
 // js/mart.js — 순수 드래그 진열 전용 (클릭 배치, 1/2/3 단축키, 빈 슬롯 프리뷰 제거)
-export function initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, notify }) {
+export function initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, notify, comboTimeout = () => 20000, comboMax = () => 2, quickPlace = () => false }) {
     const HAND_SIZE = 3;
     const REROLL_COST = 500;
     const RESET_SHELF_COST = 2000;
     const COMBO_STEP = 0.1;
-    const COMBO_MAX_MULT = 2;
-    const MART_COMBO_TIMEOUT = 20000;
 
     let shelfGrid = Array(16).fill(null);
     let tray = [];
@@ -17,7 +15,7 @@ export function initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, 
     let drag = null; // { source: 'tray'|'shelf', trayIdx?, fromIdx?, ghostEl, cardEl? }
     let hoveredShelfIdx = null;
 
-    const comboMult = (c) => Math.min(COMBO_MAX_MULT, 1 + c * COMBO_STEP);
+    const comboMult = (c) => Math.min(comboMax(), 1 + c * COMBO_STEP);
     const martPay = (base) => {
         const mult = typeof martMult === 'function' ? martMult() : (martMult || 1);
         return Math.max(1, Math.round(base * comboMult(martCombo) * mult));
@@ -38,19 +36,21 @@ export function initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, 
         const multEl = document.getElementById('martComboMult');
         const fillEl = document.getElementById('martComboFill');
 
+        const hintEl = document.getElementById('martComboHint');
+        if (hintEl) hintEl.textContent = `퍼펙트 1줄+ 콤보 유지 · ${comboTimeout() / 1000}초 내 다음 줄!`;
         if (countEl) countEl.textContent = `COMBO ${martCombo}`;
         if (multEl) multEl.textContent = `×${comboMult(martCombo).toFixed(1)}`;
         if (boxEl) boxEl.classList.toggle('on', martCombo > 0);
         if (fillEl) {
-            const remain = martCombo > 0 ? Math.max(0, 1 - (performance.now() - martLastLineAt) / MART_COMBO_TIMEOUT) : 0;
+            const remain = martCombo > 0 ? Math.max(0, 1 - (performance.now() - martLastLineAt) / comboTimeout()) : 0;
             fillEl.style.width = `${remain * 100}%`;
         }
     }
 
     setInterval(() => {
-        if (martCombo > 0 && performance.now() - martLastLineAt >= MART_COMBO_TIMEOUT) {
+        if (martCombo > 0 && performance.now() - martLastLineAt >= comboTimeout()) {
             martCombo = 0;
-            setStatus('⏱️ 20초 동안 줄을 못 맞춰 콤보가 초기화됐어요.');
+            setStatus(`⏱️ ${comboTimeout() / 1000}초 동안 줄을 못 맞춰 콤보가 초기화됐어요.`);
         }
         renderMartCombo();
     }, 100);
@@ -73,7 +73,7 @@ export function initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, 
                         <span id="martComboCount">COMBO 0</span>
                         <span class="combo-mult" id="martComboMult">×1.0</span>
                         <div class="combo-bar"><div class="combo-fill" id="martComboFill"></div></div>
-                        <span class="combo-hint">퍼펙트 1줄+ 콤보 유지 · 20초 내 다음 줄!</span>
+                        <span class="combo-hint" id="martComboHint">퍼펙트 1줄+ 콤보 유지 · 20초 내 다음 줄!</span>
                     </div>
                     <div class="tray-container">
                         <div class="tray-items" id="trayItems"></div>
@@ -107,6 +107,7 @@ export function initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, 
             card.dataset.trayIndex = idx;
             card.setAttribute('aria-pressed', String(picked === idx));
             card.innerHTML = `
+                ${quickPlace() ? `<span class="quick-key" aria-hidden="true">${idx + 1}</span>` : ''}
                 <div class="product-pack" style="background: ${item.bg}; width: 68px; height: 54px;">
                     <div class="product-icon" style="font-size: 23px;">${getIcon(item)}</div>
                     <div class="product-label" style="font-size: 9.5px;">${item.name}</div>
@@ -132,7 +133,9 @@ export function initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, 
         setStatus(`${tray[idx].name} 선택 · 진열할 빈 칸을 누르세요.`);
     }
     window.addEventListener('keydown', e => {
-        if (document.getElementById('viewMart').classList.contains('active') && /^[1-3]$/.test(e.key)) pickTray(Number(e.key) - 1);
+        if (!quickPlace() || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (!document.getElementById('viewMart')?.classList.contains('active') || isMartAnimating || drag) return;
+        if (/^[1-3]$/.test(e.key)) pickTray(Number(e.key) - 1);
     });
 
     function createGhost(item, x, y) {
@@ -471,6 +474,7 @@ export function initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, 
 
     return {
         getSaveData: () => ({ shelfGrid, tray, martCombo }),
+        refresh: () => { renderTray(); renderMartCombo(); },
         loadSaveData: (d) => {
             ensureLayout();
             if (!d) return;

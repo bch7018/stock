@@ -2,12 +2,12 @@ import * as DATA from './data.js';
 import { initCashier } from './cashier.js';
 import { initMart } from './mart.js';
 import * as Manager from './manager.js';
-import { initUpgrades, martMult, getUpgradeLevels, setUpgradeLevels } from './upgrades.js';
+import { initUpgrades, martMult, martComboTimeout, martComboMax, quickPlaceUnlocked, getUpgradeLevels, setUpgradeLevels } from './upgrades.js';
 import * as Housing from './housing.js';
 import * as RealEstate from './realestate.js';
 import * as Lottery from './lottery.js';
 import * as Bonds from './bonds.js';
-import { initSpaces, recordShift } from './spaces.js';
+import { initSpaces } from './spaces.js';
 const { COMPANY_BLUEPRINTS, GENERIC_BLIND_NEWS, PRODUCTS } = DATA;
 const SECTOR_THEME_NEWS = DATA.SECTOR_THEME_NEWS || [];
 
@@ -491,40 +491,65 @@ const SECTOR_THEME_NEWS = DATA.SECTOR_THEME_NEWS || [];
 
   function buildIntradayPlan(startSec, p0, target, isMad) {
     const R = (a, b) => a + Math.random() * (b - a);
-    const rem = Math.max(8, 59 - startSec);
-    const diff = target - p0;
-    const baseVol = p0 * 0.012;
-    const px = (m, swing = 0) => clampLimit(Math.round((p0 + diff * m + swing) / 10) * 10, p0);
+    const gauss = () => Math.sqrt(-2 * Math.log(Math.random() || 1e-9)) * Math.cos(2 * Math.PI * Math.random());
+    const span = Math.max(8, 59 - startSec);
+    const step = p0 * (isMad ? 0.012 : 0.005);
 
-    let t = startSec;
-    const pts = [[t, p0]];
-
+    // 평균 경로: 정상장은 완만한 곡선, 광기장은 중간 지지선을 흔들어 박스권·되돌림을 만든다
+    const knots = [[0, p0], [1, target]];
     if (isMad) {
-      // 종가(target)와 무관하게 장중 시가(p0) 기준 ±14% ~ ±28% 떡상·떡락 스파이크 연출
-      let dir = Math.random() < 0.5 ? 1 : -1;
-      const spikes = 3 + Math.floor(Math.random() * 2); // 장중 3~4번의 극단적 요동
-      for (let i = 1; i <= spikes; i++) {
-        t += (rem / (spikes + 1)) * R(0.7, 1.2);
-        if (t >= 55) break;
-        const swingPct = dir * R(0.14, 0.28);
-        const spikePrice = clampLimit(Math.round((p0 * (1 + swingPct)) / 10) * 10, p0);
-        pts.push([t, spikePrice]);
-        dir *= -1; // 떡상 다음 떡락, 혹은 떡락 다음 떡상으로 교차
+      const n = 2 + Math.floor(Math.random() * 3);
+      for (let k = 1; k <= n; k++) {
+        const u = (k / (n + 1)) + R(-0.06, 0.06);
+        const lvl = p0 * (1 + R(-0.07, 0.07));
+        knots.splice(knots.length - 1, 0, [u, lvl]);
+        if (Math.random() < 0.5) knots.splice(knots.length - 1, 0, [Math.min(0.95, u + R(0.04, 0.1)), lvl * (1 + R(-0.01, 0.01))]);
       }
-    } else {
-      const waves = 2 + Math.floor(Math.random() * 2);
-      for (let i = 1; i <= waves; i++) {
-        t += (rem / (waves + 1)) * R(0.75, 1.25);
-        if (t >= 56) break;
-        const progress = i / (waves + 1);
-        const waveMult = progress + R(-0.45, 0.55);
-        const swing = (Math.random() - 0.5) * 2 * baseVol;
-        pts.push([t, px(waveMult, swing)]);
+      knots.sort((a, b) => a[0] - b[0]);
+    }
+    const meanAt = u => {
+      for (let i = 1; i < knots.length; i++) {
+        if (u <= knots[i][0]) {
+          const [u0, v0] = knots[i - 1], [u1, v1] = knots[i];
+          return v0 + (v1 - v0) * (u1 === u0 ? 1 : (u - u0) / (u1 - u0));
+        }
       }
+      return target;
+    };
+
+    // 변동성 폭발 구간: 광기장은 거의 항상, 정상장은 가끔
+    const burst = Math.random() < (isMad ? 0.85 : 0.3) ? { from: Math.floor(R(0, span - 8)), len: Math.floor(R(4, 11)), mult: R(2.2, 3.4) } : null;
+
+    // 장중 윗꼬리·아랫꼬리 스파이크 (한두 틱 뒤 원래 경로로 복귀)
+    const spikes = [];
+    const spikeCount = isMad ? 1 + Math.floor(Math.random() * 3) : (Math.random() < 0.5 ? 1 : 0);
+    for (let i = 0; i < spikeCount; i++) {
+      spikes.push({
+        at: Math.floor(R(2, span - 5)),
+        w: 1 + Math.floor(Math.random() * 3),
+        h: p0 * (isMad ? R(0.025, 0.09) : R(0.006, 0.016)) * (Math.random() < 0.5 ? 1 : -1)
+      });
     }
 
-    // 마지막에는 반드시 원래 예정된 targetClose로 복귀
-    pts.push([59, target], [60, target]);
+    // 브라운 다리: 임의 보행을 만든 뒤 양 끝이 0이 되도록 선형 성분을 빼고, 평균 경로를 더한다
+    const W = [0];
+    for (let i = 1; i <= span; i++) {
+      const inBurst = burst && i >= burst.from && i < burst.from + burst.len;
+      W.push(W[i - 1] + gauss() * step * (inBurst ? burst.mult : 1));
+    }
+    const pts = [];
+    for (let i = 0; i <= span; i++) {
+      const sec = startSec + i;
+      if (i === span) { pts.push([sec, target]); break; }
+      let price = meanAt(i / span) + (W[i] - (i / span) * W[span]);
+      for (const sp of spikes) {
+        const d = Math.abs(i - sp.at);
+        if (d < sp.w + 1) price += sp.h * (1 - d / (sp.w + 1));
+      }
+      pts.push([sec, clampLimit(Math.round(price / 10) * 10, p0)]);
+    }
+    pts[0][1] = p0;
+    pts.push([60, target]);
     return pts;
   }
 
@@ -546,19 +571,14 @@ const SECTOR_THEME_NEWS = DATA.SECTOR_THEME_NEWS || [];
       cur.plan = buildIntradayPlan(Math.max(0, elapsed - 1), prev, cur.targetClose, cur.isMadness);
     }
     const base = planValue(cur.plan, elapsed);
-    const vol = cur.isMadness ? 0.0065 : 0.0045;
-    const noise = base * vol * (Math.random() - 0.5) * 2 * Math.min(1, remainingSec / 3);
-    return clampLimit(Math.round((base + noise) / 10) * 10, cur.open);
+    return clampLimit(Math.round(base / 10) * 10, cur.open);
   }
 
   function genDayTicks(open, target, isMad) {
     const t = [open];
     const plan = buildIntradayPlan(0, open, target, isMad);
-    const vol = isMad ? 0.0065 : 0.0045;
     for (let i = 1; i < 60; i++) {
-      const base = planValue(plan, i);
-      const noise = base * vol * (Math.random() - 0.5) * 2 * Math.min(1, (60 - i) / 3);
-      t.push(clampLimit(Math.round((base + noise) / 10) * 10, open));
+      t.push(clampLimit(Math.round(planValue(plan, i) / 10) * 10, open));
     }
     t[59] = target;
     return t;
@@ -883,7 +903,6 @@ const SECTOR_THEME_NEWS = DATA.SECTOR_THEME_NEWS || [];
     const seized = Housing.garnish(amount);
     const net = amount - seized;
     balance += net;
-    recordShift(net);
     updateTopBarAssets();
     floatMoney(`+${net.toLocaleString()}원 ${label}` + (seized > 0 ? ` (🔒압류 -${seized.toLocaleString()})` : ''), null, isJackpot);
   }
@@ -910,7 +929,6 @@ const SECTOR_THEME_NEWS = DATA.SECTOR_THEME_NEWS || [];
   function loseMoney(amount, label = "") {
     const lost = Math.min(balance, amount);
     balance -= lost;
-    recordShift(-lost);
     updateTopBarAssets();
     const el = document.createElement('div');
     el.className = 'floating-money';
@@ -945,6 +963,7 @@ const SECTOR_THEME_NEWS = DATA.SECTOR_THEME_NEWS || [];
     document.getElementById('balanceDisplay').textContent = `${balance.toLocaleString()} 원`;
     document.getElementById('totalAssetDisplay').textContent = `${total.toLocaleString()} 원`;
     document.getElementById('cityCash').textContent = `예수금 ${balance.toLocaleString()}원`;
+    document.getElementById('shiftPay').textContent = `${balance.toLocaleString()}원`;
   }
 
   function renderCompanyList() {
@@ -1248,7 +1267,7 @@ const SECTOR_THEME_NEWS = DATA.SECTOR_THEME_NEWS || [];
     side.innerHTML = `
       <div class="paper-comp-item news-special ${dossierSelectedId === 'NEWS_TODAY' ? 'active' : ''}" onclick="selectDossierTab('NEWS_TODAY')">
         <span>🗞️ 금일 첩보 가판대</span>
-        <span style="font-size:11px; font-weight:900;">${dailyEightNews.length}건</span>
+        <span class="news-count">${dailyEightNews.length}건</span>
       </div>
       <div class="sidebar-divider">16개 상장사 기업 개요 & 롤링 재무제표</div>
       ${companies.map(c => `
@@ -1278,8 +1297,8 @@ const SECTOR_THEME_NEWS = DATA.SECTOR_THEME_NEWS || [];
 
         <div class="newspaper-grid">
           ${dailyEightNews.map((n, idx) => `
-            <div class="newspaper-article" style="${n.isBreaking ? 'border: 2px solid #dc2626; background: #fef2f2;' : ''}">
-              <div class="article-cat" style="${n.isBreaking ? 'color: #dc2626; font-weight: 900;' : ''}">
+            <div class="newspaper-article ${n.isBreaking ? 'is-breaking' : ''}">
+              <div class="article-cat">
                 ${PHASE_LABEL[n.phase]} · DAY ${n.day} 발행 · ${n.cat}
               </div>
               <div class="article-title">${newsTitle(n)}</div>
@@ -2071,12 +2090,8 @@ const SECTOR_THEME_NEWS = DATA.SECTOR_THEME_NEWS || [];
       }}
   });
 
-  initUpgrades({ spendMoney, playSound, saveGame });
-  martApi = initMart({ PRODUCTS, playSound, addMoney, spendMoney: (amount, label) => {
-    if (!spendMoney(amount, label)) return false;
-    recordShift(-amount);
-    return true;
-  }, martMult, notify });
+  initUpgrades({ spendMoney, playSound, saveGame, onChange: () => martApi?.refresh() });
+  martApi = initMart({ PRODUCTS, playSound, addMoney, spendMoney, martMult, notify, comboTimeout: martComboTimeout, comboMax: martComboMax, quickPlace: quickPlaceUnlocked });
   if (loadedData?.mart) martApi.loadSaveData(loadedData.mart);
 
   cashierApi = initCashier({ PRODUCTS, playSound, addMoney, loseMoney });

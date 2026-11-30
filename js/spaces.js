@@ -9,14 +9,7 @@ const views = {
 };
 const scroll = document.getElementById('spaceScroll');
 const marketHeader = document.getElementById('marketHeader');
-let activeSpace = 'finance', financeTab = 'stock', shift = 0;
-const won = n => `${n.toLocaleString('ko-KR')}원`;
-
-export function recordShift(amount) {
-  if (activeSpace !== 'work') return;
-  shift += amount;
-  document.getElementById('shiftPay').textContent = won(shift);
-}
+let activeSpace = 'finance', financeTab = 'stock';
 
 export function initSpaces({ refresh, save }) {
   function show(target) {
@@ -27,7 +20,6 @@ export function initSpaces({ refresh, save }) {
     if (changedSpace) document.getElementById('toastBox')?.replaceChildren();
     if (activeSpace === 'work' && changedSpace) save();
     activeSpace = space;
-    if (changedSpace && space === 'work') { shift = 0; recordShift(0); }
     if (space === 'finance') financeTab = tab;
     marketHeader.hidden = space !== 'finance';
     Object.entries(spaces).forEach(([key, node]) => { node.hidden = key !== space; });

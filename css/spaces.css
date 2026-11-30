@@ -176,6 +176,7 @@ body :is(.dossier-overlay, .lt-overlay, .upg-overlay) { bottom: var(--safe-botto
 .dossier-paper { min-height: 0; }
 .paper-sidebar { background: #1c2636; border-color: var(--border-color); }
 .paper-comp-item { color: var(--ink); border-color: var(--border-color); }
+.paper-comp-item.news-special { color: #ffd6dc; }
 .paper-comp-item:hover, .paper-comp-item.active { background: #30415b; }
 .paper-content { padding: 12px; gap: 9px; }
 .dossier-folder :is(.doc-title, .fin-section-title, .article-title) { color: var(--ink); }
@@ -183,6 +184,12 @@ body :is(.dossier-overlay, .lt-overlay, .upg-overlay) { bottom: var(--safe-botto
 .dossier-folder :is(.profile-box, .fin-table, .fin-table th, .fin-table td, .newspaper-article) { background: #1d2839; border-color: #394960; }
 .dossier-folder .analyst-note { background: #392f20; color: #ffe3ae; }
 .dossier-folder .article-cat { color: #f5ca73; }
+.dossier-folder .folder-top-bar { color: #ffe3ae; }
+.dossier-folder .folder-top-bar .close-folder-btn { background: #a6834c; color: #141c2a; }
+.dossier-folder .news-count { font-size: 11px; font-weight: 900; color: #ffd6dc; }
+.dossier-folder .newspaper-article.is-breaking { border: 2px solid #c12d43; background: #2a1820; }
+.dossier-folder .newspaper-article.is-breaking .article-cat { color: #ff818d; font-weight: 900; }
+.dossier-folder .newspaper-article .article-title, .dossier-folder .newspaper-article.is-breaking .article-title { color: #f1f5fb; }
 body :is(.lt-card, .upg-card) { max-height: 100%; overflow: auto; }
 .toast-box { top: auto; left: 10px; right: 10px; bottom: calc(var(--safe-bottom) + 5px); align-items: flex-start; }
 .toast { color: var(--ink); border-color: #526783; background: #1a2537f5; padding: 6px 9px; font-size: 12px; max-width: min(410px, 95%); }

@@ -350,3 +350,11 @@
 .cs-result .delta { font-size: 18px; font-weight: 900; margin: 6px 0 14px; }
 .cs-result .delta.good { color: #047857; }
 .cs-result .delta.lose { color: #dc2626; }
+#viewMart .tray-card { position: relative; }
+#viewMart .tray-card .quick-key {
+    position: absolute; top: -7px; left: -7px; z-index: 2;
+    min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+    background: #facc15; color: #0f1219; font-size: 12px; font-weight: 900;
+    line-height: 20px; text-align: center; pointer-events: none;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}

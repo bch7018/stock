@@ -10,6 +10,7 @@ const DEFS = [
     effect: (lv) => `손님 도착 간격 ${[10, 8, 6, 4][lv]}초` }
 ];
 const COMBO_CAPS = [2, 2.5, 3];
+const MART_COMBO_CAPS = [2, 2.5, 3];
 DEFS.push(
   { key: 'comboTime', icon: '⏳', name: '계산대 콤보 유지 시간', costs: [4000, 10000, 24000, 50000],
     effect: (lv) => `콤보 유지 ${30 + 10 * lv}초` },
@@ -22,9 +23,15 @@ DEFS.push(
   { key: 'payMobile', icon: '📱', name: '간편결제(바코드) 해금', costs: [9000],
     effect: (lv) => lv ? '페이 결제 손님 등장' : '미해금' },
   { key: 'rackSort', icon: '🗂️', name: '매대 정렬 진열', costs: [12000],
-    effect: (lv) => lv ? '담배·봉투를 정렬된 상태로 꺼냄' : '무작위 각도로 꺼냄' }
+    effect: (lv) => lv ? '담배·봉투를 정렬된 상태로 꺼냄' : '무작위 각도로 꺼냄' },
+  { key: 'martComboTime', icon: '🧺', name: '매대 콤보 유지 시간', costs: [4000, 9000, 20000, 42000],
+    effect: (lv) => `콤보 유지 ${20 + 5 * lv}초` },
+  { key: 'martComboCap', icon: '📦', name: '매대 콤보 배율 한도', costs: [15000, 35000],
+    effect: (lv) => `최대 ×${MART_COMBO_CAPS[lv].toFixed(1)}` },
+  { key: 'quickPlace', icon: '⌨️', name: '원터치 빠른 진열', costs: [120000],
+    effect: (lv) => lv ? '1·2·3 키로 상품을 골라 빈 칸을 누르면 바로 진열' : '미해금 (드래그·클릭만)' }
 );
-const levels = { mart: 0, commission: 0, speed: 0, comboTime: 0, comboCap: 0, pos: 0, payCard: 0, payMobile: 0, rackSort: 0 };
+const levels = { mart: 0, commission: 0, speed: 0, comboTime: 0, comboCap: 0, pos: 0, payCard: 0, payMobile: 0, rackSort: 0, martComboTime: 0, martComboCap: 0, quickPlace: 0 };
 export const cardUnlocked = () => levels.payCard > 0;
 export const mobileUnlocked = () => levels.payMobile > 0;
 export const rackSorted = () => levels.rackSort > 0;
@@ -33,12 +40,15 @@ export const cashCommission = () => 0.14 + 0.02 * levels.commission;   // 기본
 export const cashInterval = () => [10, 8, 6, 4][levels.speed];          // 초
 export const cashComboTimeout = () => (30 + 10 * levels.comboTime) * 1000;   // 계산대 콤보 유지 시간(ms)
 export const cashComboMax = () => COMBO_CAPS[levels.comboCap];                // 계산대 콤보 최대 배율 (×2 → ×2.5 → ×3)
+export const martComboTimeout = () => (20 + 5 * levels.martComboTime) * 1000; // 매대 콤보 유지 시간(ms)
+export const martComboMax = () => MART_COMBO_CAPS[levels.martComboCap];        // 매대 콤보 최대 배율 (×2 → ×2.5 → ×3)
+export const quickPlaceUnlocked = () => levels.quickPlace > 0;
 export const posLevel = () => levels.pos;                                      // 0: 없음 / 1: 받은 돈 / 2: 받은 돈 + 거스름돈
 export const getUpgradeLevels = () => ({ ...levels });
 export const setUpgradeLevels = (saved) => { if (saved) Object.assign(levels, saved); };
 
 
-export function initUpgrades({ spendMoney, playSound = () => {}, saveGame = () => {} }) {
+export function initUpgrades({ spendMoney, playSound = () => {}, saveGame = () => {}, onChange = () => {} }) {
 
   const dock = document.createElement('button');
   dock.className = 'menu-card';
@@ -76,7 +86,7 @@ export function initUpgrades({ spendMoney, playSound = () => {}, saveGame = () =
     const cost = d.costs[levels[d.key]];
     if (spendMoney(cost, '🔧 강화')) {
       const top = list.scrollTop;
-      levels[d.key]++; playSound('triple'); render(); saveGame();
+      levels[d.key]++; playSound('triple'); render(); saveGame(); onChange();
       list.scrollTop = top;
       const next = list.querySelector(`[data-k="${d.key}"]`);
       if (!next.disabled) next.focus({ preventScroll: true });
